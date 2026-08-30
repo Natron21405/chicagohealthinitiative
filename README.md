@@ -19,21 +19,55 @@ site/
     img/              Logos, hero photo, headshot
 ```
 
-## Deploying to Cloudflare Pages
+## Hosting
 
-The domain is already on Cloudflare, so Pages is the least-friction host.
+The site is live on GitHub Pages, served from the root of `main` in
+<https://github.com/Natron21405/chicagohealthinitiative>:
 
-1. Push this `site/` folder to a GitHub repository (or use direct upload).
-2. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages**.
-   - *Connect to Git*: pick the repo, leave the build command **empty**, set
-     **Build output directory** to `site` (or `/` if the repo root is this folder).
-   - *Direct upload*: drag this folder in. No build settings needed.
-3. After the first deploy, open the project → **Custom domains** → **Set up a
-   custom domain** → `chicagohealthinitiative.org`. Add `www` as a second custom
-   domain if you want it to resolve too. Cloudflare writes the DNS records and
-   issues the certificate automatically.
+  <https://natron21405.github.io/chicagohealthinitiative/>
 
-GitHub Pages or Netlify work identically — there is nothing to compile.
+Every push to `main` redeploys it — there is no build step, so a push is the
+whole deploy. `.nojekyll` is present so GitHub serves the files verbatim instead
+of running them through Jekyll.
+
+```bash
+git add -A && git commit -m "..." && git push
+```
+
+### Pointing chicagohealthinitiative.org at it
+
+1. GitHub → repo → **Settings** → **Pages** → **Custom domain**: enter
+   `chicagohealthinitiative.org` and save. This commits a `CNAME` file, so pull
+   afterwards to keep the local copy in sync.
+2. Cloudflare → **DNS** for the zone, add:
+
+   | Type  | Name | Value                       |
+   |-------|------|-----------------------------|
+   | A     | `@`  | `185.199.108.153`           |
+   | A     | `@`  | `185.199.109.153`           |
+   | A     | `@`  | `185.199.110.153`           |
+   | A     | `@`  | `185.199.111.153`           |
+   | CNAME | `www`| `natron21405.github.io`     |
+
+   (Cloudflare flattens CNAMEs at the apex, so a single `CNAME @ ->
+   natron21405.github.io` also works in place of the four A records.)
+3. Set those records to **DNS only** — the grey cloud, not the orange one.
+   While Cloudflare proxies the domain, GitHub cannot complete the Let's Encrypt
+   challenge and the custom domain stays stuck on "certificate pending".
+4. Wait for the Pages settings page to show the certificate as issued (usually
+   minutes), then tick **Enforce HTTPS**.
+5. Optional, afterwards: turn Cloudflare's proxy back on for caching. If you do,
+   set **SSL/TLS → Overview** to **Full** or **Full (strict)**. *Flexible* talks
+   to GitHub over plain HTTP and produces an infinite redirect loop.
+6. Also worth doing: **Settings → Pages → Verify domain** on GitHub, which stops
+   anyone else from claiming the domain on their own Pages site later.
+
+### If you would rather use Cloudflare Pages
+
+Nothing here is GitHub-specific. Cloudflare dashboard → **Workers & Pages** →
+**Create** → **Pages** → connect this repo, leave the build command **empty**,
+set the output directory to `/`. Custom domains are then one click, since the
+zone is already on Cloudflare. Netlify works the same way.
 
 ## Things that still need a real value
 
