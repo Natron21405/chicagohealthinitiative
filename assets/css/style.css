@@ -408,6 +408,17 @@ img { max-width: 100%; height: auto; display: block; }
 .team-lead__prefix { margin-bottom: 16px; }
 .team-lead__bio { color: var(--ast-global-color-3); margin: 0; }
 
+/* Stands in for a headshot we do not have yet: same 961x1024 footprint and
+   circular mask as .team-lead__media img, so the row keeps its vertical
+   centring when the real photo is dropped in. */
+.team-lead__placeholder {
+  width: 100%;
+  aspect-ratio: 961 / 1024;
+  border-radius: 9999px;
+  background: #e8edf2;
+  border: 1px solid var(--ast-global-color-6);
+}
+
 .social-pills { display: flex; justify-content: center; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .social-pills a {
   display: inline-flex; align-items: center; justify-content: center;
@@ -425,8 +436,42 @@ img { max-width: 100%; height: auto; display: block; }
 }
 @media (max-width: 767px) {
   .team-lead { flex-direction: column; gap: 32px; align-items: center; text-align: center; }
-  .team-lead__media { flex-basis: auto; max-width: 200px; }
+  .team-lead__media { flex-basis: auto; width: 100%; max-width: 200px; }
 }
+
+.leads-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+.leads-group {
+  text-align: center;
+  padding: 32px 24px;
+  border: 1px solid var(--ast-global-color-6);
+  border-radius: 16px;
+  background: var(--ast-global-color-5);
+  transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+}
+.leads-group:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(30, 41, 59, .10);
+  border-color: var(--ast-global-color-1);
+}
+.leads-group__title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ast-global-color-0);
+  margin: 0 0 20px;
+}
+.leads-group__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.leads-group__name { font-family: var(--font-heading); font-size: 24px; font-weight: 500; line-height: 1.4; color: var(--ast-global-color-2); }
+
+@media (max-width: 921px) { .leads-grid { gap: 16px; } .leads-group { padding: 28px 16px; } .leads-group__name { font-size: 20px; } }
+@media (max-width: 767px) { .leads-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .leads-group__name { font-size: 24px; } }
 
 .team-grid {
   display: grid;
