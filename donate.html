@@ -68,10 +68,18 @@
         <div class="donate-cols__body"><p class="infobox__desc">Your contributions stay right here in Chicago. Every dollar donated goes directly toward medical supplies, venue rentals for clinics, and patient care for your neighbors. Thank you for your generosity.</p></div>
       </div>
 
-      <div class="donate-placeholder reveal" data-reveal-delay="120">
-        <h3>Donation Form Placeholder</h3>
-        <p>Secure payment processing via Zeffy will be embedded here soon!</p>
+      <div class="donate-embed reveal" data-reveal-delay="120">
+        <iframe
+          class="donate-embed__frame"
+          title="Donation form powered by Zeffy"
+          src="https://www.zeffy.com/embed/donation-form/chicago-health-initiative-2"
+          allow="payment"
+          allowtransparency="true"
+          loading="lazy"></iframe>
       </div>
+      <p class="donate-embed__fallback">
+        Trouble with the form above? <a href="https://www.zeffy.com/donation-form/chicago-health-initiative-2" target="_blank" rel="noopener">Open the donation form in a new tab</a>.
+      </p>
     </div>
   </section>
 
