@@ -115,3 +115,122 @@
     });
   });
 })();
+
+/* --------------------------------------------------------------------------
+   Zeffy popup embed
+   Any element with data-zeffy-form="<embed url>" opens that form in an
+   overlay. This mirrors Zeffy's own embed script (cachebust param,
+   allow="payment", postMessage {id:'zeffy-iframe', open:true} on open, close
+   on {id:'zeffy-iframe', close:true}) but adds a visible close button, a
+   body scroll lock, focus handling and an origin check -- Zeffy's script
+   offers only backdrop-click and Escape, and its mobile panel is full-screen
+   with no backdrop, which leaves phone users with no way out.
+   -------------------------------------------------------------------------- */
+(function () {
+  var MESSAGE_ID = 'zeffy-iframe';
+  var ALLOWED_ORIGINS = ['https://www.zeffy.com', 'https://zeffy.com', 'https://app.simplyk.io'];
+  var CLOSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.3 5.71 12 12.01l-6.3-6.3-1.41 1.41 6.3 6.3-6.3 6.3 1.41 1.41 6.3-6.3 6.3 6.3 1.41-1.41-6.3-6.3 6.3-6.3z"/></svg>';
+
+  var triggers = document.querySelectorAll('[data-zeffy-form]');
+  if (!triggers.length) return;
+
+  function cachebust(url) {
+    var sep = url.indexOf('?') === -1 ? '?' : '&';
+    return url + sep + 'cachebust=' + Date.now();
+  }
+
+  var backdrop = document.createElement('div');
+  backdrop.className = 'zeffy-modal__backdrop';
+  document.body.appendChild(backdrop);
+
+  var modals = {};
+  var openModal = null;
+  var lastFocused = null;
+
+  function close() {
+    if (!openModal) return;
+    openModal.panel.classList.remove('is-open');
+    openModal.panel.setAttribute('aria-hidden', 'true');
+    backdrop.classList.remove('is-open');
+    document.body.classList.remove('has-zeffy-modal');
+    openModal = null;
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+    lastFocused = null;
+  }
+
+  function build(url) {
+    var panel = document.createElement('div');
+    panel.className = 'zeffy-modal__panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', 'Donation form');
+    panel.setAttribute('aria-hidden', 'true');
+
+    var status = document.createElement('p');
+    status.className = 'zeffy-modal__status';
+    status.textContent = 'Loading the donation form…';
+    panel.appendChild(status);
+
+    var frame = document.createElement('iframe');
+    frame.className = 'zeffy-modal__frame';
+    frame.title = 'Donation form powered and secured by Zeffy';
+    frame.setAttribute('allow', 'payment');
+    frame.setAttribute('allowtransparency', 'true');
+    frame.addEventListener('load', function () {
+      status.classList.add('is-hidden');
+    });
+    frame.src = cachebust(url);
+    panel.appendChild(frame);
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'zeffy-modal__close';
+    closeBtn.setAttribute('aria-label', 'Close the donation form');
+    closeBtn.innerHTML = CLOSE_ICON;
+    closeBtn.addEventListener('click', close);
+    panel.appendChild(closeBtn);
+
+    document.body.appendChild(panel);
+    return { panel: panel, frame: frame, closeBtn: closeBtn };
+  }
+
+  function open(url) {
+    if (openModal) close();
+    var modal = modals[url] || (modals[url] = build(url));
+    lastFocused = document.activeElement;
+    openModal = modal;
+    document.body.classList.add('has-zeffy-modal');
+    backdrop.classList.add('is-open');
+    modal.panel.classList.add('is-open');
+    modal.panel.setAttribute('aria-hidden', 'false');
+    if (modal.frame.contentWindow) {
+      modal.frame.contentWindow.postMessage({ id: MESSAGE_ID, open: true }, '*');
+    }
+    modal.closeBtn.focus();
+  }
+
+  Array.prototype.forEach.call(triggers, function (trigger) {
+    var url = trigger.getAttribute('data-zeffy-form');
+    if (!url) return;
+    /* Build the iframe up front: Zeffy's form takes a while to cold-start,
+       so it is warm by the time someone clicks. */
+    modals[url] = modals[url] || build(url);
+    trigger.addEventListener('click', function (event) {
+      event.preventDefault();
+      open(url);
+    });
+  });
+
+  backdrop.addEventListener('click', close);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' || event.keyCode === 27) close();
+  });
+
+  window.addEventListener('message', function (event) {
+    if (!event.isTrusted) return;
+    if (ALLOWED_ORIGINS.indexOf(event.origin) === -1) return;
+    var data = event.data;
+    if (data && data.id === MESSAGE_ID && data.close) close();
+  }, false);
+})();
